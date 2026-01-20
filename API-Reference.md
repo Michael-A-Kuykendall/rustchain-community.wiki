@@ -1,345 +1,179 @@
-# 📖 RustChain API Reference
+# API Reference
 
-Comprehensive developer documentation for the RustChain Community Edition API.
+RustChain library API documentation for Rust developers.
 
-## Core Modules
+## Overview
 
-### Mission System
+RustChain exposes a layered API:
 
-#### Mission Structure
-```yaml
-name: "Mission Name"
-description: "Mission description"
-version: "1.0"
-steps:
-  - id: "step_id"
-    step_type: "llm" | "agent" | "chain" | "tool" | "create_file" | "http"
-    parameters:
-      # Step-specific parameters
-    depends_on: ["previous_step"]
-```
+1. **CLI** (`rustchain` binary) - For users executing missions
+2. **Runtime** (`RustChainRuntime`) - High-level facade for library consumers
+3. **Engine** (`Mission`, `Step`) - Core mission execution
+4. **Tools** (`ToolRegistry`) - Built-in and custom tools
 
-#### Step Types
+## Getting Started
 
-##### LLM Step
-Execute direct LLM calls for text generation.
-
-```yaml
-step_type: "llm"
-parameters:
-  provider: "ollama" | "openai" | "anthropic"
-  model: "llama3.2:1b"
-  prompt: "Your prompt here"
-  temperature: 0.1
-  max_tokens: 1000
-```
-
-##### Agent Step  
-Autonomous reasoning with ReAct pattern.
-
-```yaml
-step_type: "agent"
-parameters:
-  name: "AnalystAgent"
-  objective: "Analyze the provided data"
-  max_iterations: 10
-  tools: ["file_read", "web_search"]
-```
-
-##### Chain Step
-Sequential workflow execution.
-
-```yaml
-step_type: "chain"
-parameters:
-  type: "sequential"
-  steps:
-    - name: "data_collection"
-      action: "gather_data"
-    - name: "analysis" 
-      action: "analyze_results"
-```
-
-##### Tool Step
-Execute built-in or custom tools.
-
-```yaml
-step_type: "tool"
-parameters:
-  tool: "file_create"
-  arguments:
-    path: "/tmp/output.txt"
-    content: "Generated content"
-```
-
-##### HTTP Step
-Make REST API calls.
-
-```yaml
-step_type: "http"
-parameters:
-  method: "POST"
-  url: "https://api.example.com/data"
-  headers:
-    Authorization: "Bearer token"
-  body: '{"data": "value"}'
-```
-
-##### Create File Step
-Create files with content.
-
-```yaml
-step_type: "create_file"
-parameters:
-  path: "output/result.md"
-  content: "File content here"
-  encoding: "utf-8"
-```
-
-## CLI API
-
-### Main Commands
-
-#### Mission Execution
-```bash
-# Execute mission
-rustchain run <mission_file>
-
-# Validate mission syntax
-rustchain mission validate <mission_file>
-
-# Dry run (no execution)
-rustchain mission dry-run <mission_file>
-```
-
-#### Feature Management
-```bash
-# List available features
-rustchain features list
-
-# Show feature status
-rustchain features status
-
-# Enable/disable features
-rustchain features enable llm
-rustchain features disable tools
-```
-
-#### Configuration
-```bash
-# Initialize configuration
-rustchain config init
-
-# Show current config
-rustchain config show
-
-# Set configuration values
-rustchain config set key=value
-```
-
-#### Security & Audit
-```bash
-# Generate audit report
-rustchain audit report
-
-# Security validation
-rustchain safety validate <mission_file>
-
-# Policy management
-rustchain policy list
-rustchain policy check <mission_file>
-```
-
-## Rust API
-
-### Core Types
-
-#### RuntimeContext
 ```rust
-use rustchain::core::RuntimeContext;
+use rustchain::runtime::RustChainRuntime;
 
-let context = RuntimeContext::new().await?;
-context.execute_mission("mission.yaml").await?;
-```
-
-#### Mission
-```rust
-use rustchain::engine::Mission;
-
-let mission = Mission::load("mission.yaml").await?;
-let result = mission.execute(&context).await?;
-```
-
-#### Agent
-```rust
-use rustchain::core::agent::Agent;
-
-let agent = Agent::new("AnalystAgent")
-    .with_objective("Analyze data")
-    .with_max_iterations(10)
-    .build()?;
-
-let result = agent.execute(&context).await?;
-```
-
-### Tool Development
-
-#### Custom Tool Interface
-```rust
-use rustchain::tools::{Tool, ToolResult, ToolError};
-use async_trait::async_trait;
-
-pub struct CustomTool;
-
-#[async_trait]
-impl Tool for CustomTool {
-    fn name(&self) -> &str { "custom_tool" }
-    fn description(&self) -> &str { "Custom tool description" }
-    
-    async fn execute(&self, args: serde_json::Value) -> Result<ToolResult, ToolError> {
-        // Tool implementation
-        Ok(ToolResult::success("Tool executed successfully"))
-    }
+#[tokio::main]
+async fn main() -> anyhow::Result<()> {
+    let runtime = RustChainRuntime::new()?;
+    let result = runtime.run_mission("examples/hello_world.yaml").await?;
+    println!("{:?}", result);
+    Ok(())
 }
 ```
 
-#### Tool Registration
-```rust
-use rustchain::tools::ToolRegistry;
+## Mission System
 
-let mut registry = ToolRegistry::new();
-registry.register(Box::new(CustomTool))?;
+### Mission Definition (YAML)
+
+```yaml
+name: my_mission
+description: What this mission accomplishes
+steps:
+  - id: step_1
+    action: shell
+    command: echo "Hello"
+    
+  - id: step_2
+    action: file_write
+    path: output.txt
+    content: "Result: {step_1.output}"
+    depends_on: [step_1]
 ```
 
-### Memory System
+### Step Types
 
-#### Memory Store
-```rust
-use rustchain::memory::{MemoryStore, MemoryItem};
+| Action | Description | Key Parameters |
+|--------|-------------|----------------|
+| `shell` | Execute shell command | `command`, `working_dir` |
+| `file_write` | Write content to file | `path`, `content` |
+| `file_read` | Read file contents | `path` |
+| `llm` | Call LLM provider | `provider`, `model`, `prompt` |
+| `http` | HTTP request | `method`, `url`, `body` |
 
-let store = MemoryStore::new();
-store.store("key", "value", Some(3600)).await?; // 1 hour TTL
-let value = store.retrieve("key").await?;
+### Variable Substitution
+
+Steps can reference outputs from previous steps:
+
+```yaml
+content: "Previous output was: {step_1.output}"
 ```
 
-#### Conversation Memory
-```rust
-use rustchain::memory::ConversationMemory;
+### DAG Dependencies
 
-let memory = ConversationMemory::new();
-memory.add_message("user", "Hello").await?;
-memory.add_message("assistant", "Hi there!").await?;
-let history = memory.get_history(10).await?;
+Use `depends_on` to create execution dependencies:
+
+```yaml
+steps:
+  - id: fetch_data
+    action: http
+    url: https://api.example.com/data
+
+  - id: process_data
+    action: shell
+    command: process.sh {fetch_data.output}
+    depends_on: [fetch_data]
+
+  - id: save_results
+    action: file_write
+    path: results.txt
+    content: "{process_data.output}"
+    depends_on: [process_data]
 ```
+
+## CLI Commands
+
+```bash
+# Execute a mission
+rustchain run mission.yaml
+
+# Validate mission syntax
+rustchain validate mission.yaml
+
+# List available tools
+rustchain tools list
+
+# Show feature status
+rustchain features summary
+
+# Initialize config
+rustchain config init
+```
+
+## Cargo Features
+
+RustChain uses feature flags for optional functionality:
+
+```toml
+[dependencies]
+rustchain = { version = "0.1", features = ["llm", "tools"] }
+```
+
+| Feature | Description |
+|---------|-------------|
+| `cli` | Binary and CLI commands |
+| `llm` | LLM provider integrations |
+| `tools` | Built-in tool registry |
+| `transpiler` | LangChain YAML conversion |
+| `server` | HTTP API server |
+| `registry` | Tool registry features |
 
 ## Error Handling
 
-### Error Types
-```rust
-use rustchain::core::{
-    ConfigError,
-    LlmError, 
-    MemoryError,
-    ToolError,
-    ExecutionError,
-    SchemaError
-};
-```
+RustChain uses `anyhow` for errors. All async operations return `anyhow::Result<T>`.
 
-### Result Pattern
 ```rust
-use rustchain::core::Result;
+use anyhow::Result;
 
-fn example_function() -> Result<String> {
-    Ok("Success".to_string())
+async fn run_mission(path: &str) -> Result<MissionResult> {
+    let runtime = RustChainRuntime::new()?;
+    runtime.run_mission(path).await
 }
 ```
 
 ## Configuration
 
-### Configuration File
-```yaml
-# rustchain.yaml
-version: "1.0"
-features:
-  llm: true
-  tools: true
-  agent: true
+### Environment Variables
 
+```bash
+RUST_LOG=info               # Logging level (trace, debug, info, warn, error)
+OLLAMA_HOST=localhost:11434 # Ollama endpoint
+```
+
+### rustchain.yaml (Optional)
+
+```yaml
+version: "1.0"
 providers:
   ollama:
     url: "http://localhost:11434"
-    default_model: "llama3.2:1b"
-  
-security:
-  policy_enforcement: true
-  audit_enabled: true
-
-memory:
-  type: "sqlite"
-  path: "./rustchain_memory.db"
+    default_model: "phi3"
 ```
 
-### Environment Variables
-```bash
-RUST_LOG=debug                    # Logging level
-RUSTCHAIN_CONFIG=./config.yaml    # Config file path
-OLLAMA_URL=http://localhost:11434  # Ollama endpoint
+## LLM Integration
+
+Requires `llm` feature:
+
+```yaml
+steps:
+  - id: generate
+    action: llm
+    provider: ollama
+    model: phi3
+    prompt: "Explain {topic} in simple terms"
 ```
 
-## Examples
+Supported providers:
+- **Ollama** - Local LLM serving
+- **OpenAI** - GPT models (requires API key)
+- **Anthropic** - Claude models (requires API key)
 
-### Simple Mission Execution
-```rust
-use rustchain::core::RuntimeContext;
+## Source Code
 
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let context = RuntimeContext::new().await?;
-    context.execute_mission("examples/01_hello_world_mission.yaml").await?;
-    Ok(())
-}
-```
-
-### Custom Agent
-```rust
-use rustchain::core::{RuntimeContext, agent::Agent};
-
-#[tokio::main] 
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let context = RuntimeContext::new().await?;
-    
-    let agent = Agent::new("DataAnalyst")
-        .with_objective("Analyze sales data and provide insights")
-        .with_tools(vec!["file_read", "csv_analyze", "chart_create"])
-        .build()?;
-    
-    let result = agent.execute(&context).await?;
-    println!("Analysis result: {}", result);
-    
-    Ok(())
-}
-```
-
-## Enterprise Features
-
-### Security API
-```rust
-use rustchain::security::{PolicyEngine, SecurityValidator};
-
-let policy = PolicyEngine::new();
-policy.validate_mission("mission.yaml").await?;
-
-let validator = SecurityValidator::new();
-let risk_score = validator.assess_risk("mission.yaml").await?;
-```
-
-### Compliance API
-```rust
-use rustchain::compliance::{ComplianceEngine, StandardType};
-
-let engine = ComplianceEngine::new();
-let report = engine.generate_report(StandardType::SOX).await?;
-```
-
-For more examples, see the [examples](https://github.com/Michael-A-Kuykendall/rustchain-community/tree/main/examples) directory in the repository.
+- **[src/runtime/mod.rs](https://github.com/Michael-A-Kuykendall/rustchain-community/blob/main/src/runtime/mod.rs)** - RustChainRuntime facade
+- **[src/engine/mod.rs](https://github.com/Michael-A-Kuykendall/rustchain-community/blob/main/src/engine/mod.rs)** - Mission/Step execution
+- **[src/tools/mod.rs](https://github.com/Michael-A-Kuykendall/rustchain-community/blob/main/src/tools/mod.rs)** - Tool registry
+- **[src/cli/mod.rs](https://github.com/Michael-A-Kuykendall/rustchain-community/blob/main/src/cli/mod.rs)** - CLI entry point

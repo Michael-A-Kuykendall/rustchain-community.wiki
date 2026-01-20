@@ -1,31 +1,32 @@
-# ğŸš€ RustChain Community Wiki
+# íº€ RustChain Community Wiki
 
 Welcome to the comprehensive RustChain Community Edition wiki!
 
-## ğŸ¯ Quick Navigation
+## í¾¯ Quick Navigation
 
-### ğŸš€ Getting Started
+### íº€ Getting Started
 - [Quick Start Guide](Quick-Start-Guide)
-- [Installation](Installation) 
-- [First Mission](First-Mission)
+- [Installation Guide](https://github.com/Michael-A-Kuykendall/rustchain-community/blob/main/docs/installation.md)
+- [Examples](https://github.com/Michael-A-Kuykendall/rustchain-community/tree/main/examples)
 
-### ğŸ“š Documentation
+### í³š Documentation
 - [API Reference](API-Reference)
-- [CLI Usage](CLI-Usage)
-- [Error Handling](Error-Handling)
+- [CLI Reference](https://github.com/Michael-A-Kuykendall/rustchain-community/blob/main/docs/cli-reference.md)
 
-### ğŸ¢ Enterprise Features
-- [Security & Compliance](Security-And-Compliance)
+### í¿¢ Enterprise Features
 - [Performance Benchmarks](Performance-Benchmarks)
-- [Deployment Guide](Deployment-Guide)
 
-### ğŸ‘¥ Development
-- [Contributing](Contributing)
-- [Architecture](Architecture)
-- [Testing](Testing)
+### í±¥ Development
+- [Contributing](https://github.com/Michael-A-Kuykendall/rustchain-community/blob/main/CONTRIBUTING.md)
 
 ---
 
-**Performance Advantage**: RustChain delivers 10-100x performance improvements over Python/LangChain alternatives with 90-95% memory reduction.
+## Why RustChain?
 
-**Production Ready**: Enterprise-grade framework with comprehensive security, audit trails, and compliance standards (SOX, GDPR, SOC2, ISO 27001).
+**Predictable Performance**: RustChain delivers 150x more consistent latency than Python frameworks. No garbage collection pauses means reliable performance under load.
+
+**Memory Safety**: 100% compile-time memory safety guarantees. No runtime surprises, no memory leaks, no segfaults.
+
+**True Parallelism**: No Global Interpreter Lock (GIL) - genuine multi-threaded execution across all CPU cores.
+
+**Production Ready**: Enterprise-grade framework with comprehensive security, audit trails, and compliance-ready infrastructure.

@@ -1,150 +1,79 @@
-# 📊 RustChain Performance Benchmarks
+# Performance Benchmarks
 
-RustChain delivers **exceptional performance advantages** across all key metrics.
+RustChain delivers **predictable, consistent performance** through Rust's zero-cost abstractions and deterministic memory management.
 
-## Speed Comparison
+## What Actually Matters: Consistency
 
-### Mission Execution Times
+At scale, **predictable latency** matters more than raw speed. Here's what our benchmarks show:
+
+| Metric | RustChain | LangChain (Python) | Difference |
+|--------|-----------|-------------------|------------|
+| **Latency Stdev** | 57ms | 8,591ms | **150x more consistent** |
+| **P99 Latency** | 3,702ms | 22,916ms | **6x lower worst-case** |
+| **GC Pauses** | Zero | Unpredictable | **Deterministic** |
+
+## Why Rust is More Consistent
+
+### 1. No Garbage Collection
+Python's garbage collector runs unpredictably, causing latency spikes during high load. Rust frees memory deterministically when values go out of scope—no surprise pauses.
+
+### 2. No Global Interpreter Lock (GIL)
+Python can only execute one thread at a time for CPU-bound work. Rust has true parallelism—all your CPU cores actually work simultaneously.
+
+### 3. Compile-Time Memory Safety
+Rust catches memory bugs at compile time. Python catches them in production at 3am. This means:
+- No memory leaks
+- No null pointer crashes
+- No data races
+
+## Benchmark Methodology
+
+Our benchmarks compare equivalent operations:
+
 ```
-RustChain:         ████░░░░░░░░░░░░░░░░ (200ms)
-Python/LangChain:  ████████████████████ (5000ms)
-```
+Test Environment:
+- Platform: Windows 11, 24 CPU cores
+- Backend: Ollama (local LLM)
+- Model: phi3
 
-### Startup Times  
-```
-RustChain:         ██░░░░░░░░░░░░░░░░░░░ (500ms)
-Python/FastAPI:    ██████████████████████ (3000ms)
-```
-
-### Memory Usage
-```
-RustChain:         ███░░░░░░░░░░░░░░░░░░░ (25MB)
-Python/LangChain:  ████████████████████ (400MB)
-```
-
-## Detailed Performance Metrics
-
-| Capability | RustChain | Python/LangChain | Advantage |
-|------------|-----------|------------------|-----------|
-| **Startup Time** | ~500ms | ~3,000ms | **6x faster** |
-| **Memory Usage** | 15-50MB | 300-600MB | **90-95% less** |
-| **Throughput** | 10K+ ops/sec | 500 ops/sec | **20x higher** |
-| **Infrastructure Cost** | 95% reduction | Baseline | **$100K-500K annual savings** |
-| **Enterprise Security** | Built-in | Add-on complexity | **Native compliance** |
-
-## Business Impact
-
-### 💰 Cost Savings
-- **90-95% reduction in infrastructure costs**
-- **Fewer servers required** for same workload
-- **Lower cloud bills** due to efficiency
-- **Reduced operational overhead**
-
-### ⚡ Performance Benefits  
-- **10-100x faster execution** across all operations
-- **Sub-second startup times** vs multi-second Python startup
-- **Minimal memory footprint** enabling edge deployments
-- **True concurrency** without Global Interpreter Lock
-
-### 🏗️ Scalability Advantages
-- **20x more concurrent users** per server
-- **Linear scaling** from single instance to enterprise clusters  
-- **Edge deployment capable** due to small footprint
-- **High availability** with 99.99%+ uptime
-
-## Real-World Examples
-
-### Example 1: Data Processing Pipeline
-```
-Task: Process 1M records with AI analysis
-RustChain:     2.3 seconds
-Python/Pandas: 45.7 seconds
-Advantage:     20x faster
+Benchmark Categories:
+1. Framework overhead (no LLM) - parsing, orchestration
+2. Real LLM calls - single prompt, multi-turn chat
 ```
 
-### Example 2: API Response Times
-```
-Task: LLM-powered API responses
-RustChain:     95ms average
-Python/FastAPI: 850ms average  
-Advantage:     9x faster
-```
+Full benchmark code and raw results available in `benchmarks/langchain_comparison/`.
 
-### Example 3: Memory Efficiency
-```
-Task: 100 concurrent AI agents
-RustChain:     180MB total
-Python/LangChain: 3.2GB total
-Advantage:     94% memory reduction
-```
+## Running Benchmarks Yourself
 
-## Running Benchmarks
-
-### Quick Performance Demo
 ```bash
-# Windows
-./run_performance_demo_fixed.ps1
+cd benchmarks/langchain_comparison
 
-# Linux/macOS
-./run_benchmark.sh
+# RustChain
+cargo build --release --bin rustchain-benchmark-v2 --features llm
+./target/release/rustchain-benchmark-v2 --backend ollama --model phi3
+
+# LangChain (in your venv)
+python langchain_benchmark_v2.py --backend ollama --model phi3
+
+# Generate comparison report
+python generate_report.py \
+  --langchain langchain_results_ollama.json \
+  --rustchain rustchain_results_ollama.json
 ```
-
-### Comprehensive Benchmarking
-```bash
-# Run full benchmark suite
-cargo run --features "agent,tools,llm" -- run examples/09_performance_benchmark_suite.yaml
-
-# Generate performance report
-./target/release/rustchain audit report --performance
-```
-
-## Infrastructure Savings Calculator
-
-### Small Team (5 developers)
-- **Python Infrastructure**: $2,000/month
-- **RustChain Infrastructure**: $200/month
-- **Annual Savings**: $21,600
-
-### Medium Company (50 developers)  
-- **Python Infrastructure**: $15,000/month
-- **RustChain Infrastructure**: $1,500/month
-- **Annual Savings**: $162,000
-
-### Enterprise (500+ developers)
-- **Python Infrastructure**: $75,000/month
-- **RustChain Infrastructure**: $7,500/month
-- **Annual Savings**: $810,000
 
 ## Technical Advantages
 
-### Memory Safety
-- **Zero garbage collection overhead**
-- **Predictable performance characteristics**
-- **No memory leaks or segfaults**
-- **Compile-time memory safety guarantees**
+### Memory Efficiency
+- **Zero-copy data processing** where possible
+- **Predictable allocation patterns** via custom allocators
+- **No runtime type overhead** - types erased at compile time
 
 ### True Concurrency
-- **Async/await without GIL limitations**
-- **Efficient thread pool utilization**
-- **Lock-free data structures where appropriate**
-- **Superior multi-core performance**
+- **Tokio async runtime** for non-blocking I/O
+- **Rayon parallel iterators** for CPU-bound work
+- **Lock-free data structures** where appropriate
 
 ### Optimized Compilation
-- **LLVM-optimized machine code**
-- **Profile-guided optimization available**
-- **Link-time optimization**
-- **Platform-specific optimizations**
-
-## Deployment Efficiency
-
-### Container Sizes
-- **RustChain**: 15MB container
-- **Python/LangChain**: 200MB+ container
-- **Advantage**: 93% smaller images
-
-### Cold Start Performance
-- **RustChain**: <100ms cold start
-- **Python**: 2-5 second cold start
-- **Advantage**: 20-50x faster cold starts
-
-Ready to experience these performance advantages? See [Quick Start Guide](Quick-Start-Guide) to get started!
+- **LLVM backend** generates optimized machine code
+- **Link-time optimization (LTO)** for cross-module inlining
+- **Profile-guided optimization** available for production builds
